@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kōjin — Late Night Noodle Counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#12141c;
+    --card:#1b1e29;
+    --card-line:#2c3040;
+    --lantern:#e8a33d;
+    --lantern-dim:#a86f26;
+    --paper:#f2efe5;
+    --paper-dim:#c9c4b3;
+    --stamp:#b33a3a;
+    --green:#5f7a4f;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    overflow-x:hidden;
+  }
+  .display{font-family:'Shippori Mincho', serif;}
+  .mono{font-family:'JetBrains Mono', monospace;}
+
+  ::selection{background:var(--lantern); color:var(--ink);}
+
+  a{color:inherit;}
+
+  /* ---------- NAV ---------- */
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:22px 5%;
+    background:linear-gradient(to bottom, rgba(18,20,28,0.95), rgba(18,20,28,0));
+    pointer-events:none;
+  }
+  nav *{pointer-events:auto;}
+  .nav-mark{display:flex; align-items:center; gap:10px; font-family:'Shippori Mincho',serif; font-size:1.3rem; letter-spacing:0.15em;}
+  .nav-mark .dot{width:8px; height:8px; border-radius:50%; background:var(--lantern); box-shadow:0 0 8px 2px var(--lantern);}
+  .nav-links{display:flex; gap:34px; font-size:0.82rem; letter-spacing:0.12em; text-transform:uppercase;}
+  .nav-links a{text-decoration:none; color:var(--paper-dim); border-bottom:1px solid transparent; padding-bottom:3px; transition:color .25s, border-color .25s;}
+  .nav-links a:hover{color:var(--lantern); border-color:var(--lantern);}
+  @media(max-width:720px){.nav-links{display:none;}}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    position:relative;
+    text-align:center;
+    padding:120px 6% 80px;
+    background:
+      radial-gradient(ellipse 60% 50% at 50% 15%, rgba(232,163,61,0.16), transparent 60%),
+      var(--ink);
+  }
+  .hero-eyebrow{
+    font-size:0.78rem; letter-spacing:0.35em; text-transform:uppercase; color:var(--lantern);
+    margin-bottom:26px;
+  }
+  .hero h1{
+    font-size:clamp(3.6rem, 12vw, 8.5rem);
+    line-height:0.92;
+    letter-spacing:0.02em;
+    color:var(--paper);
+  }
+  .hero h1 span{color:var(--lantern);}
+  .hero-sub{
+    margin-top:26px;
+    font-size:clamp(0.95rem, 2vw, 1.15rem);
+    color:var(--paper-dim);
+    max-width:34ch;
+    line-height:1.7;
+  }
+  .hero-cta{
+    margin-top:46px;
+    display:flex; gap:18px; flex-wrap:wrap; justify-content:center;
+  }
+  .btn{
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    font-size:0.82rem; letter-spacing:0.14em; text-transform:uppercase;
+    padding:15px 34px;
+    border-radius:2px;
+    text-decoration:none;
+    transition:transform .25s ease, background .25s ease, color .25s ease;
+    display:inline-block;
+  }
+  .btn-primary{background:var(--lantern); color:#241704; font-weight:500;}
+  .btn-primary:hover{transform:translateY(-2px); background:#f2b559;}
+  .btn-ghost{border:1px solid var(--card-line); color:var(--paper-dim);}
+  .btn-ghost:hover{border-color:var(--lantern); color:var(--lantern); transform:translateY(-2px);}
+
+  /* steam / lantern SVG scene */
+  .scene{margin-top:64px; width:min(520px, 84vw);}
+  .steam path{
+    stroke:var(--paper-dim);
+    stroke-width:1.4;
+    fill:none;
+    stroke-linecap:round;
+    opacity:0;
+    animation:rise 5s ease-in-out infinite;
+  }
+  .steam path:nth-child(2){animation-delay:.9s;}
+  .steam path:nth-child(3){animation-delay:1.8s;}
+  @keyframes rise{
+    0%{opacity:0; transform:translateY(0) scaleY(0.9);}
+    18%{opacity:.55;}
+    75%{opacity:0;}
+    100%{opacity:0; transform:translateY(-34px) scaleY(1.08);}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .steam path{animation:none; opacity:.35;}
+  }
+
+  .scroll-cue{
+    position:absolute; bottom:34px; left:50%; transform:translateX(-50%);
+    font-size:0.68rem; letter-spacing:0.3em; text-transform:uppercase; color:var(--paper-dim);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .scroll-cue::after{
+    content:''; width:1px; height:34px; background:linear-gradient(var(--paper-dim), transparent);
+  }
+
+  /* ---------- SECTION SHELL ---------- */
+  section{padding:120px 6%;}
+  .section-head{
+    display:flex; align-items:baseline; gap:18px; margin-bottom:56px; flex-wrap:wrap;
+  }
+  .section-head .tag{
+    font-family:'JetBrains Mono', monospace; font-size:0.75rem; color:var(--lantern-dim);
+    border:1px solid var(--card-line); padding:5px 12px; border-radius:2px;
+  }
+  .section-head h2{
+    font-family:'Shippori Mincho', serif; font-size:clamp(2rem, 4.5vw, 3rem); color:var(--paper);
+  }
+
+  /* ---------- ABOUT ---------- */
+  .about{
+    display:grid; grid-template-columns:1fr 1fr; gap:70px; align-items:center;
+    max-width:1180px; margin:0 auto;
+  }
+  .about p{color:var(--paper-dim); line-height:1.9; font-size:1rem; margin-bottom:18px;}
+  .about-figure{
+    aspect-ratio:4/5; border:1px solid var(--card-line); border-radius:2px;
+    position:relative; overflow:hidden;
+    background:linear-gradient(160deg, #1e2130, #14161f);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .about-figure .kanji{font-family:'Shippori Mincho',serif; font-size:9rem; color:rgba(232,163,61,0.12);}
+  .about-figure .frame-label{
+    position:absolute; bottom:20px; left:20px; font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem; color:var(--paper-dim); letter-spacing:0.08em;
+  }
+  @media(max-width:860px){.about{grid-template-columns:1fr;} .about-figure{order:-1;}}
+
+  /* ---------- MENU (order slip) ---------- */
+  .menu-wrap{max-width:1180px; margin:0 auto;}
+  .menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:0 80px;}
+  @media(max-width:860px){.menu-grid{grid-template-columns:1fr; gap:50px;}}
+
+  .menu-cat{margin-bottom:50px;}
+  .menu-cat-title{
+    font-family:'JetBrains Mono', monospace; font-size:0.78rem; letter-spacing:0.2em; text-transform:uppercase;
+    color:var(--lantern); margin-bottom:22px; display:flex; align-items:center; gap:14px;
+  }
+  .menu-cat-title::after{content:''; flex:1; height:1px; background:var(--card-line);}
+
+  .menu-item{
+    display:flex; align-items:baseline; gap:10px;
+    padding:16px 0; border-bottom:1px dashed var(--card-line);
+  }
+  .menu-item:last-child{border-bottom:none;}
+  .menu-item .name{font-size:1.02rem; color:var(--paper);}
+  .menu-item .desc{display:block; font-size:0.83rem; color:var(--paper-dim); margin-top:4px; font-weight:400;}
+  .menu-item .leader{flex:1; border-bottom:1px dotted var(--card-line); transform:translateY(-4px);}
+  .menu-item .price{font-family:'JetBrains Mono', monospace; font-size:0.95rem; color:var(--lantern-dim); white-space:nowrap;}
+
+  .slip-note{
+    margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:0.75rem; color:var(--paper-dim);
+    border-top:1px solid var(--card-line); padding-top:20px;
+  }
+
+  /* ---------- HOURS / SIGNAGE ---------- */
+  .signage{
+    background:var(--card);
+    border-top:1px solid var(--card-line);
+    border-bottom:1px solid var(--card-line);
+  }
+  .signage-inner{
+    max-width:1180px; margin:0 auto;
+    display:grid; grid-template-columns:1.1fr 1fr; gap:70px; align-items:center;
+  }
+  @media(max-width:860px){.signage-inner{grid-template-columns:1fr;}}
+  .hours-table{width:100%; border-collapse:collapse;}
+  .hours-table td{padding:12px 0; border-bottom:1px solid var(--card-line); font-size:0.95rem;}
+  .hours-table td:first-child{color:var(--paper-dim); letter-spacing:0.06em; text-transform:uppercase; font-size:0.78rem;}
+  .hours-table td:last-child{text-align:right; font-family:'JetBrains Mono',monospace; color:var(--paper);}
+  .hours-table tr.tonight td{color:var(--lantern);}
+  .hours-table tr.tonight td:first-child{color:var(--lantern);}
+
+  .stamp-card{
+    border:1px solid var(--card-line); padding:34px; border-radius:2px;
+    background:radial-gradient(circle at 80% 0%, rgba(232,163,61,0.06), transparent 60%);
+  }
+  .stamp-card h3{font-family:'Shippori Mincho',serif; font-size:1.4rem; margin-bottom:14px;}
+  .stamp-card p{color:var(--paper-dim); line-height:1.8; font-size:0.92rem; margin-bottom:20px;}
+  .stamp{
+    display:inline-flex; align-items:center; gap:8px;
+    border:1.5px solid var(--stamp); color:var(--stamp);
+    padding:6px 14px; border-radius:2px; font-family:'JetBrains Mono',monospace;
+    font-size:0.72rem; letter-spacing:0.12em; text-transform:uppercase;
+    transform:rotate(-3deg);
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer{
+    padding:70px 6% 40px;
+    display:flex; flex-direction:column; align-items:center; gap:26px;
+    text-align:center;
+  }
+  footer .mark{font-family:'Shippori Mincho',serif; font-size:1.6rem; letter-spacing:0.15em;}
+  footer .addr{color:var(--paper-dim); font-size:0.9rem; line-height:1.8;}
+  footer .fine{color:var(--paper-dim); font-size:0.72rem; opacity:0.6; margin-top:20px;}
+
+  .reveal{opacity:0; transform:translateY(26px); transition:opacity .8s ease, transform .8s ease;}
+  .reveal.in{opacity:1; transform:translateY(0);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-mark"><span class="dot"></span>KŌJIN</div>
+  <div class="nav-links">
+    <a href="#about">About</a>
+    <a href="#menu">Menu</a>
+    <a href="#hours">Hours</a>
+    <a href="#visit">Visit</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-eyebrow">Noodle counter · open till 2am</div>
+  <h1 class="display">BOWLS FOR<br>THE <span>NIGHT SHIFT</span></h1>
+  <p class="hero-sub">Twelve stools, one broth pot, and the last kitchen still lit on Ashcroft Lane. Kōjin serves ramen, skewers and cold beer to whoever's still awake.</p>
+  <div class="hero-cta">
+    <a href="#menu" class="btn btn-primary">See the menu</a>
+    <a href="#visit" class="btn btn-ghost">Find the door</a>
+  </div>
+
+  <svg class="scene" viewBox="0 0 400 160" aria-hidden="true">
+    <g class="steam">
+      <path d="M150 90 C 140 70, 165 60, 155 40 C 148 25, 168 15, 160 0" />
+      <path d="M200 90 C 190 68, 215 58, 205 36 C 198 20, 218 10, 210 -6" />
+      <path d="M250 90 C 240 70, 265 60, 255 40 C 248 25, 268 15, 260 0" />
+    </g>
+    <ellipse cx="200" cy="100" rx="120" ry="14" fill="none" stroke="#2c3040" stroke-width="1.4"/>
+    <path d="M100 100 Q100 130 140 138 L260 138 Q300 130 300 100 Z" fill="#1b1e29" stroke="#2c3040" stroke-width="1.4"/>
+    <line x1="112" y1="100" x2="288" y2="100" stroke="#2c3040" stroke-width="1"/>
+  </svg>
+
+  <div class="scroll-cue">scroll</div>
+</header>
+
+<section id="about">
+  <div class="about">
+    <div class="reveal">
+      <div class="section-head" style="margin-bottom:30px;">
+        <span class="tag">01 · about</span>
+      </div>
+      <h2 class="display" style="font-size:2.4rem; margin-bottom:24px;">A counter, not a dining room</h2>
+      <p>Kōjin opened in 2016 in a converted print shop, keeping the single long counter that was already bolted to the floor. No tables were ever added. You sit where the last person sat, order what smells good, and talk to whoever's next to you or don't.</p>
+      <p>The broth runs twelve hours a day. When it's gone for the night, the lantern outside goes dark — that's the only sign we ever needed.</p>
+    </div>
+    <div class="about-figure reveal">
+      <span class="kanji">麺</span>
+      <span class="frame-label">counter, seat 01–12</span>
+    </div>
+  </div>
+</section>
+
+<section id="menu">
+  <div class="menu-wrap">
+    <div class="section-head reveal">
+      <span class="tag">02 · order slip</span>
+      <h2 class="display">Tonight's board</h2>
+    </div>
+
+    <div class="menu-grid reveal">
+      <div>
+        <div class="menu-cat">
+          <div class="menu-cat-title">Bowls</div>
+          <div class="menu-item">
+            <div><span class="name">Shoyu Kōjin</span><span class="desc">Charred chicken broth, soy tare, ajitama, scallion</span></div>
+            <div class="leader"></div>
+            <div class="price">£13</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Miso Black Garlic</span><span class="desc">Pork broth, mayu, bean sprout, chili oil</span></div>
+            <div class="leader"></div>
+            <div class="price">£14</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Tsukemen</span><span class="desc">Dipping noodles, cold plate, hot concentrated broth</span></div>
+            <div class="leader"></div>
+            <div class="price">£15</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Vegetable Shio</span><span class="desc">Kelp and mushroom broth, seasonal greens</span></div>
+            <div class="leader"></div>
+            <div class="price">£12</div>
+          </div>
+        </div>
+
+        <div class="menu-cat">
+          <div class="menu-cat-title">From the grill</div>
+          <div class="menu-item">
+            <div><span class="name">Pork belly skewer</span></div>
+            <div class="leader"></div>
+            <div class="price">£4</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Chicken thigh, tare glaze</span></div>
+            <div class="leader"></div>
+            <div class="price">£4</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Shishito peppers</span></div>
+            <div class="leader"></div>
+            <div class="price">£5</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="menu-cat">
+          <div class="menu-cat-title">Small plates</div>
+          <div class="menu-item">
+            <div><span class="name">Karaage</span><span class="desc">Fried chicken, yuzu kosho mayo</span></div>
+            <div class="leader"></div>
+            <div class="price">£7</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Gyoza, six pieces</span></div>
+            <div class="leader"></div>
+            <div class="price">£6</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Cucumber sunomono</span></div>
+            <div class="leader"></div>
+            <div class="price">£4</div>
+          </div>
+        </div>
+
+        <div class="menu-cat">
+          <div class="menu-cat-title">To drink</div>
+          <div class="menu-item">
+            <div><span class="name">Draft lager</span></div>
+            <div class="leader"></div>
+            <div class="price">£5</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Umeshu, over ice</span></div>
+            <div class="leader"></div>
+            <div class="price">£6</div>
+          </div>
+          <div class="menu-item">
+            <div><span class="name">Hojicha, hot</span></div>
+            <div class="leader"></div>
+            <div class="price">£3</div>
+          </div>
+        </div>
+        <div class="slip-note">All broths made fresh daily · kitchen closes when the pot runs dry, usually 1:30am</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hours" class="signage">
+  <div class="signage-inner">
+    <div class="reveal">
+      <div class="section-head" style="margin-bottom:30px;">
+        <span class="tag">03 · hours</span>
+      </div>
+      <table class="hours-table">
+        <tr><td>Monday</td><td>Closed</td></tr>
+        <tr><td>Tue – Thu</td><td>18:00 – 00:00</td></tr>
+        <tr class="tonight"><td>Fri – Sat</td><td>18:00 – 02:00</td></tr>
+        <tr><td>Sunday</td><td>17:00 – 23:00</td></tr>
+      </table>
+    </div>
+    <div class="stamp-card reveal">
+      <h3 class="display">No reservations</h3>
+      <p>Twelve stools, first come first seated. Come alone, come after your shift, come after everything else is closed. There's usually room by the second seating, around 20:30.</p>
+      <span class="stamp">walk-ins only</span>
+    </div>
+  </div>
+</section>
+
+<footer id="visit">
+  <div class="mark display">KŌJIN</div>
+  <div class="addr">14 Ashcroft Lane, off the market square<br>Reached by the alley door with the lantern</div>
+  <a href="#menu" class="btn btn-ghost" style="margin-top:6px;">Back to the board</a>
+  <div class="fine">Kōjin Noodle Counter — a fictional restaurant, built for demonstration.</div>
+</footer>
+
+<script>
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{ if(e.isIntersecting) e.target.classList.add('in'); });
+  }, {threshold:0.15});
+  document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+</script>
+
+</body>
+</html>
